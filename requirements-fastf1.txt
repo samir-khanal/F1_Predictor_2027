@@ -1,0 +1,5 @@
+
+# Optional dependency for Formula 1 testing and telemetry data.
+# Install when implementing the pre-season testing integration.
+
+fastf1==3.5.0

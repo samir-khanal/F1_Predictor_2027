@@ -1,0 +1,19 @@
+# data stays out of git, folders stay in
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/raw/kaggle/.gitkeep
+!data/raw/jolpica/.gitkeep
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+*.parquet
+*.csv
+
+# os
+.DS_Store
+Thumbs.db

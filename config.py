@@ -602,19 +602,56 @@ ACCIDENTAL_MISSING_STRATEGY = "median_plus_indicator"
 # 12. SCHEMA VALIDATION
 # ============================================================
 
-EXPECTED_FEATURE_COUNT = 32
+# Expected number of columns in the complete dataset.
+# This includes identifiers + features + targets.
+EXPECTED_TOTAL_COLUMN_COUNT = 32
 
-assert len(ALL_COLS) == EXPECTED_FEATURE_COUNT, (
-    f"Expected {EXPECTED_FEATURE_COUNT} columns, "
+# Expected number of actual machine-learning input features.
+# Identifiers and target columns are excluded.
+EXPECTED_FEATURE_COUNT = 26
+
+
+# Check total dataset columns.
+assert len(ALL_COLS) == EXPECTED_TOTAL_COLUMN_COUNT, (
+    f"Expected {EXPECTED_TOTAL_COLUMN_COUNT} total columns, "
     f"but found {len(ALL_COLS)}."
 )
 
+# Check actual ML feature columns.
+assert len(ALL_FEATURE_COLS) == EXPECTED_FEATURE_COUNT, (
+    f"Expected {EXPECTED_FEATURE_COUNT} feature columns, "
+    f"but found {len(ALL_FEATURE_COLS)}."
+)
+
+# Check target columns.
+assert len(TARGET_COLS) == 2, (
+    f"Expected 2 target columns, "
+    f"but found {len(TARGET_COLS)}."
+)
+
+# Check that all column names are unique.
 assert len(ALL_COLS) == len(set(ALL_COLS)), (
     "Duplicate column names found in ALL_COLS."
 )
 
+# Check that targets are not included in model features.
 assert set(ALL_FEATURE_COLS).isdisjoint(TARGET_COLS), (
     "Target columns must not appear in the feature list."
+)
+
+# Check that identifiers are not included in model features.
+assert set(IDENTIFIER_COLS).isdisjoint(ALL_FEATURE_COLS), (
+    "Identifier columns must not appear in the feature list."
+)
+
+# Check that all three groups together form the complete schema.
+assert (
+    set(IDENTIFIER_COLS)
+    | set(ALL_FEATURE_COLS)
+    | set(TARGET_COLS)
+) == set(ALL_COLS), (
+    "The complete schema does not match its identifier, "
+    "feature, and target columns."
 )
 
 assert set(TRAIN_SEASONS) == set(range(2014, 2027))

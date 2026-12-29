@@ -8,10 +8,19 @@ Builds two auditable metadata files:
 1. constructor_lineage.csv
 2. engine_relationships.csv
 
-The constructor inventory is discovered from the actual Kaggle files.
-No constructor IDs are hardcoded.
+Constructor lineage:
+    Historical constructor-season records discovered from Kaggle.
+    Covers 2014–2026 only.
 
-Run:
+Engine relationships:
+    Historical engine relationships for 2014–2026.
+    Official 2027 forecast engine relationships are added separately.
+
+Important:
+    We do NOT create fictional 2027 historical constructor records.
+    The 2027 engine roster is only used for forecasting.
+
+Run from project root:
     python scripts/build_metadata.py
 """
 
@@ -32,8 +41,18 @@ import config
 # 1. SETTINGS
 # ============================================================
 
-START_SEASON = 2014
-END_SEASON = 2026
+# Historical constructor lineage must include 2012 and 2013
+# because these seasons support earlier-season feature calculations.
+LINEAGE_START_SEASON = 2012
+LINEAGE_END_SEASON = config.TRAIN_SEASONS[-1]
+
+# Historical engine relationships also start in 2013.
+# 2012 engine relationships are not currently required.
+ENGINE_START_SEASON = 2013
+ENGINE_END_SEASON = config.PREDICT_SEASON
+
+# Forecast season for which we have a separately defined roster.
+FORECAST_SEASON = config.PREDICT_SEASON
 
 
 # ============================================================
@@ -78,6 +97,7 @@ LINEAGE_BY_NAME = {
     "marussia": "manor",
     "manor marussia": "manor",
     "caterham": "caterham",
+    "hrt": "hrt",
 
     # New entrant
     "cadillac f1 team": "cadillac",
@@ -101,7 +121,7 @@ def lineage_from_name(name: str) -> str:
 
 
 # ============================================================
-# 3. ENGINE RELATIONSHIP METADATA
+# 3. HISTORICAL ENGINE RELATIONSHIP METADATA
 # ============================================================
 
 """
@@ -117,16 +137,54 @@ Tuple format:
     note
 )
 
-works_team_flag definition:
+works_team_flag:
 
 1 = Works team or formal works-level engine partnership.
 0 = Customer team.
 
-This is a project feature definition, not a claim that every
-works partnership means the engine manufacturer owns the team.
+These historical mappings cover 2013–2026.
+2012 engine relationships are currently not defined.
+The 2027 forecast roster is defined separately below.
 """
 
 ENGINE_RANGES = [
+
+    # ========================================================
+    # 2013 ENGINE RELATIONSHIPS — V8 ERA
+    # ========================================================
+
+    ("ferrari", 2013, 2013, "Ferrari",
+     "works", 1, "2013 Ferrari works team"),
+
+    ("mercedes", 2013, 2013, "Mercedes",
+     "works", 1, "2013 Mercedes works team"),
+
+    ("red_bull", 2013, 2013, "Renault",
+     "works_partnership", 1, "2013 Red Bull-Renault partnership"),
+
+    ("mclaren", 2013, 2013, "Mercedes",
+     "customer", 0, "2013 McLaren-Mercedes"),
+
+    ("renault", 2013, 2013, "Renault",
+     "customer", 0, "2013 Lotus-Renault"),
+
+    ("sauber", 2013, 2013, "Ferrari",
+     "customer", 0, "2013 Sauber-Ferrari"),
+
+    ("aston_martin", 2013, 2013, "Mercedes",
+     "customer", 0, "2013 Force India-Mercedes"),
+
+    ("williams", 2013, 2013, "Renault",
+     "customer", 0, "2013 Williams-Renault"),
+
+    ("rb", 2013, 2013, "Ferrari",
+     "customer", 0, "2013 Toro Rosso-Ferrari"),
+
+    ("caterham", 2013, 2013, "Renault",
+     "customer", 0, "2013 Caterham-Renault"),
+
+    ("manor", 2013, 2013, "Cosworth",
+     "customer", 0, "2013 Marussia-Cosworth"),
 
     # Ferrari
     ("ferrari", 2014, 2026, "Ferrari",
@@ -169,11 +227,9 @@ ENGINE_RANGES = [
      "customer", 0, "Mercedes customer"),
 
     # Renault / Lotus / Alpine lineage
-    # 2014: Lotus F1 used Renault power units.
     ("renault", 2014, 2014, "Renault",
-    "customer", 0, "Lotus F1 Renault power unit"),
+     "customer", 0, "Lotus F1 Renault power unit"),
 
-    # 2015: Lotus F1 switched to Mercedes power units.
     ("renault", 2015, 2015, "Mercedes",
      "customer", 0, "Lotus F1 Mercedes power unit"),
 
@@ -238,8 +294,126 @@ ENGINE_RANGES = [
 ]
 
 
+# ============================================================
+# 4. 2027 FORECAST ENGINE ROSTER
+# ============================================================
+
+"""
+These are forecast-season engine assignments.
+
+They are intentionally separate from ENGINE_RANGES because
+2027 is not a historical season in the training dataset.
+
+The roster is based on the published 2027 FIA entry list.
+
+Tuple format:
+
+(
+    engine_supplier,
+    engine_relationship,
+    works_team_flag,
+    note
+)
+"""
+
+FORECAST_ENGINE_ROSTER = {
+
+    # Ferrari
+    "ferrari": (
+        "Ferrari",
+        "works",
+        1,
+        "2027 FIA entry list: Ferrari power unit",
+    ),
+
+    # Mercedes
+    "mercedes": (
+        "Mercedes",
+        "works",
+        1,
+        "2027 FIA entry list: Mercedes power unit",
+    ),
+
+    # Red Bull Racing
+    "red_bull": (
+        "Red Bull Ford",
+        "works",
+        1,
+        "2027 FIA entry list: Red Bull Ford power unit",
+    ),
+
+    # McLaren
+    "mclaren": (
+        "Mercedes",
+        "customer",
+        0,
+        "2027 FIA entry list: Mercedes customer",
+    ),
+
+    # Williams
+    "williams": (
+        "Mercedes",
+        "customer",
+        0,
+        "2027 FIA entry list: Mercedes customer",
+    ),
+
+    # Alpine
+    "renault": (
+        "Mercedes",
+        "customer",
+        0,
+        "2027 FIA entry list: Alpine Mercedes customer",
+    ),
+
+    # Aston Martin
+    "aston_martin": (
+        "Honda",
+        "works_partnership",
+        1,
+        "2027 FIA entry list: Aston Martin Honda partnership",
+    ),
+
+    # Audi
+    "sauber": (
+        "Audi",
+        "works",
+        1,
+        "2027 FIA entry list: Audi factory power unit",
+    ),
+
+    # Racing Bulls
+    "rb": (
+        "Red Bull Ford",
+        "customer",
+        0,
+        "2027 FIA entry list: Red Bull Ford customer",
+    ),
+
+    # Haas
+    "haas": (
+        "Ferrari",
+        "customer",
+        0,
+        "2027 FIA entry list: Ferrari customer",
+    ),
+
+    # Cadillac
+    "cadillac": (
+        "Ferrari",
+        "customer",
+        0,
+        "2027 FIA entry list: Ferrari customer",
+    ),
+}
+
+
+# ============================================================
+# 5. ENGINE LOOKUP
+# ============================================================
+
 def lookup_engine(team_id: str, season: int) -> dict:
-    """Find the engine relationship for a team and season."""
+    """Find historical engine metadata for a team and season."""
 
     matches = [
         item for item in ENGINE_RANGES
@@ -249,7 +423,8 @@ def lookup_engine(team_id: str, season: int) -> dict:
 
     if len(matches) > 1:
         raise ValueError(
-            f"Overlapping engine mappings: {team_id}, {season}"
+            f"Overlapping historical engine mappings: "
+            f"{team_id}, {season}"
         )
 
     if not matches:
@@ -258,7 +433,7 @@ def lookup_engine(team_id: str, season: int) -> dict:
             "engine_relationship": "unknown",
             "works_team_flag": pd.NA,
             "confidence": "unverified",
-            "note": "No engine mapping available",
+            "note": "No historical engine mapping available",
         }
 
     (
@@ -280,8 +455,33 @@ def lookup_engine(team_id: str, season: int) -> dict:
     }
 
 
+def lookup_forecast_engine(team_id: str) -> dict:
+    """Find the separately defined engine assignment for 2027."""
+
+    if team_id not in FORECAST_ENGINE_ROSTER:
+        return {
+            "engine_supplier": "unknown",
+            "engine_relationship": "unknown",
+            "works_team_flag": pd.NA,
+            "confidence": "unverified",
+            "note": "Team missing from 2027 forecast roster",
+        }
+
+    supplier, relationship, works_flag, note = (
+        FORECAST_ENGINE_ROSTER[team_id]
+    )
+
+    return {
+        "engine_supplier": supplier,
+        "engine_relationship": relationship,
+        "works_team_flag": works_flag,
+        "confidence": "official_entry_list",
+        "note": note,
+    }
+
+
 # ============================================================
-# 4. BUILD CONSTRUCTOR LINEAGE
+# 6. BUILD HISTORICAL CONSTRUCTOR LINEAGE
 # ============================================================
 
 def build_lineage() -> pd.DataFrame:
@@ -343,8 +543,12 @@ def build_lineage() -> pd.DataFrame:
 
     merged = merged.drop(columns="_constructor_merge")
 
+    # Historical lineage only: never include the 2027 forecast roster.
     merged = merged[
-        merged["year"].between(START_SEASON, END_SEASON)
+        merged["year"].between(
+            LINEAGE_START_SEASON,
+            LINEAGE_END_SEASON,
+        )
     ].copy()
 
     merged = merged.rename(
@@ -387,15 +591,18 @@ def build_lineage() -> pd.DataFrame:
 
 
 # ============================================================
-# 5. BUILD ENGINE RELATIONSHIPS
+# 7. BUILD HISTORICAL + 2027 ENGINE RELATIONSHIPS
 # ============================================================
 
 def build_engine_relationships(
     lineage: pd.DataFrame,
 ) -> pd.DataFrame:
-    """Create one engine row per season and canonical team."""
+    """
+    Create historical engine rows from lineage, then append
+    the separate 2027 forecast roster.
+    """
 
-    pairs = (
+    historical_pairs = (
         lineage[
             ["season", "canonical_team_id"]
         ]
@@ -408,7 +615,11 @@ def build_engine_relationships(
 
     rows = []
 
-    for row in pairs.itertuples(index=False):
+    # --------------------------------------------------------
+    # A. Historical engine relationships: 2014–2026
+    # --------------------------------------------------------
+
+    for row in historical_pairs.itertuples(index=False):
 
         mapping = lookup_engine(
             row.canonical_team_id,
@@ -421,11 +632,29 @@ def build_engine_relationships(
             **mapping,
         })
 
-    return pd.DataFrame(rows)
+    # --------------------------------------------------------
+    # B. Forecast engine relationships: 2027
+    # --------------------------------------------------------
+
+    for team_id in sorted(FORECAST_ENGINE_ROSTER):
+
+        mapping = lookup_forecast_engine(team_id)
+
+        rows.append({
+            "season": FORECAST_SEASON,
+            "canonical_team_id": team_id,
+            **mapping,
+        })
+
+    engines = pd.DataFrame(rows)
+
+    return engines.sort_values(
+        ["season", "canonical_team_id"]
+    ).reset_index(drop=True)
 
 
 # ============================================================
-# 6. VALIDATION
+# 8. VALIDATION
 # ============================================================
 
 def validate_metadata(
@@ -440,7 +669,10 @@ def validate_metadata(
 
     errors = []
 
-    # Check duplicate lineage records.
+    # --------------------------------------------------------
+    # A. Historical lineage validation
+    # --------------------------------------------------------
+
     duplicate_lineage = lineage.duplicated(
         ["season", "constructor_id"]
     ).sum()
@@ -450,17 +682,6 @@ def validate_metadata(
     if duplicate_lineage:
         errors.append("Duplicate lineage records")
 
-    # Check duplicate engine records.
-    duplicate_engine = engines.duplicated(
-        ["season", "canonical_team_id"]
-    ).sum()
-
-    print(f"Duplicate engine records: {duplicate_engine}")
-
-    if duplicate_engine:
-        errors.append("Duplicate engine records")
-
-    # Check unmapped constructor names.
     unmapped = lineage[
         lineage["canonical_team_id"].eq("")
     ]
@@ -475,34 +696,61 @@ def validate_metadata(
         )
         errors.append("Unmapped constructor names")
 
-    # Check empty canonical IDs.
     empty_ids = lineage["canonical_team_id"].isna().sum()
 
     if empty_ids:
         errors.append("Missing canonical team IDs")
 
-    # Check engine key coverage.
-    lineage_keys = set(
+    # --------------------------------------------------------
+    # B. Engine duplicate validation
+    # --------------------------------------------------------
+
+    duplicate_engine = engines.duplicated(
+        ["season", "canonical_team_id"]
+    ).sum()
+
+    print(f"Duplicate engine records: {duplicate_engine}")
+
+    if duplicate_engine:
+        errors.append("Duplicate engine records")
+
+    # --------------------------------------------------------
+    # C. Expected engine keys
+    # --------------------------------------------------------
+
+    # Historical engine keys must match historical lineage keys.
+    historical_keys = set(
         zip(lineage["season"], lineage["canonical_team_id"])
     )
 
-    engine_keys = set(
+    # 2027 engine keys must match the explicit forecast roster.
+    forecast_keys = {
+        (FORECAST_SEASON, team_id)
+        for team_id in FORECAST_ENGINE_ROSTER
+    }
+
+    expected_engine_keys = historical_keys | forecast_keys
+
+    actual_engine_keys = set(
         zip(engines["season"], engines["canonical_team_id"])
     )
 
-    missing_engine = lineage_keys - engine_keys
-    orphan_engine = engine_keys - lineage_keys
+    missing_engine = expected_engine_keys - actual_engine_keys
+    unexpected_engine = actual_engine_keys - expected_engine_keys
 
-    print(f"Missing engine mappings: {len(missing_engine)}")
-    print(f"Orphan engine mappings: {len(orphan_engine)}")
+    print(f"Missing expected engine records: {len(missing_engine)}")
+    print(f"Unexpected engine records: {len(unexpected_engine)}")
 
     if missing_engine:
-        errors.append("Missing engine mapping rows")
+        errors.append("Missing expected engine records")
 
-    if orphan_engine:
-        errors.append("Orphan engine mapping rows")
+    if unexpected_engine:
+        errors.append("Unexpected engine records")
 
-    # Unknown engine relationships are warnings, not fabricated zeros.
+    # --------------------------------------------------------
+    # D. Unknown engine relationships
+    # --------------------------------------------------------
+
     unknown = engines[
         engines["engine_relationship"].eq("unknown")
     ]
@@ -516,34 +764,89 @@ def validate_metadata(
             ].to_string(index=False)
         )
 
-    # Season coverage.
+    # Historical unknowns are warnings.
+    # 2027 unknowns are errors because the forecast roster
+    # should explicitly define every 2027 team.
+    unknown_forecast = unknown[
+        unknown["season"] == FORECAST_SEASON
+    ]
+
+    if not unknown_forecast.empty:
+        errors.append("Unknown 2027 forecast engine assignments")
+
+    # --------------------------------------------------------
+    # E. Validate forecast roster completeness
+    # --------------------------------------------------------
+
+    forecast_rows = engines[
+        engines["season"] == FORECAST_SEASON
+    ]
+
+    print(
+        f"2027 forecast teams: {len(forecast_rows)}"
+    )
+
+    if len(forecast_rows) != len(FORECAST_ENGINE_ROSTER):
+        errors.append("Incorrect number of 2027 forecast teams")
+
+    # --------------------------------------------------------
+    # F. Season coverage
+    # --------------------------------------------------------
+
     print("\nSeason coverage:")
 
-    for season in range(START_SEASON, END_SEASON + 1):
+    for season in range(
+        ENGINE_START_SEASON,
+        ENGINE_END_SEASON + 1,
+    ):
 
-        l_count = int(
+        lineage_count = int(
             (lineage["season"] == season).sum()
         )
 
-        e_count = int(
+        engine_count = int(
             (engines["season"] == season).sum()
         )
 
-        print(
-            f"{season}: "
-            f"{l_count} constructor rows / "
-            f"{e_count} engine rows"
-        )
+        if season <= LINEAGE_END_SEASON:
 
-        if l_count == 0:
-            errors.append(f"No lineage records for {season}")
+            print(
+                f"{season}: "
+                f"{lineage_count} historical constructor rows / "
+                f"{engine_count} engine rows"
+            )
 
-        if e_count == 0:
-            errors.append(f"No engine records for {season}")
+            if lineage_count == 0:
+                errors.append(
+                    f"No historical lineage records for {season}"
+                )
+
+        else:
+
+            print(
+                f"{season}: "
+                f"{lineage_count} historical constructor rows / "
+                f"{engine_count} forecast engine rows"
+            )
+
+            if lineage_count != 0:
+                errors.append(
+                    "2027 should not contain historical lineage rows"
+                )
+
+            if engine_count != len(FORECAST_ENGINE_ROSTER):
+                errors.append(
+                    "2027 forecast engine row count is incorrect"
+                )
+
+    # --------------------------------------------------------
+    # G. Final result
+    # --------------------------------------------------------
 
     print("\n" + "-" * 65)
 
     if errors:
+
         print("VALIDATION FAILED")
 
         for error in errors:
@@ -553,32 +856,40 @@ def validate_metadata(
 
     print("VALIDATION PASSED")
     print(
-        "Unknown engine mappings, if any, remain explicitly unknown."
+        "Historical lineage remains separate from the 2027 forecast roster."
+    )
+    print(
+        "Unknown historical engine mappings, if any, remain explicitly unknown."
     )
 
     return True
 
 
 # ============================================================
-# 7. MAIN
+# 9. MAIN
 # ============================================================
 
 def main() -> None:
 
-    print("Building constructor lineage metadata...")
+    print("Building historical constructor lineage metadata...")
 
     lineage = build_lineage()
 
-    print(f"Constructor-season records: {len(lineage)}")
+    print(
+        f"Historical constructor-season records: {len(lineage)}"
+    )
 
-    print("\nBuilding engine relationship metadata...")
+    print("\nBuilding historical + 2027 engine metadata...")
 
     engines = build_engine_relationships(lineage)
 
-    print(f"Engine relationship records: {len(engines)}")
+    print(
+        f"Total engine relationship records: {len(engines)}"
+    )
 
-    # Validate BEFORE writing.
+    # Validate BEFORE writing files.
     if not validate_metadata(lineage, engines):
+
         print("\nNo metadata files were written.")
         sys.exit(1)
 
@@ -598,7 +909,7 @@ def main() -> None:
     print(f"Lineage: {lineage_path}")
     print(f"Engines: {engine_path}")
 
-    print("\nNext: inspect both CSV files and review provisional mappings.")
+    print("\nNext: inspect both CSV files and verify the 2027 rows.")
 
 
 if __name__ == "__main__":
